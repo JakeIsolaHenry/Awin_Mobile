@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Awin - Content Monetization Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background: #000;
+        }
+
+        .app-container {
+            height: 100%;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Flow Selection Screen */
+        .flow-selector {
+            height: 100%;
+            background: linear-gradient(135deg, #0b4f6c 0%, #01baef 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .flow-selector.hidden {
+            display: none;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 600;
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .flow-button {
+            width: 100%;
+            max-width: 320px;
+            padding: 20px;
+            background: white;
+            border: none;
+            border-radius: 16px;
+            margin: 8px 0;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .flow-button:active {
+            transform: scale(0.98);
+        }
+
+        .flow-button-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .flow-button-desc {
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* Screen Container */
+        .screen-container {
+            height: 100%;
+            width: 100%;
+            display: none;
+            flex-direction: column;
+        }
+
+        .screen-container.active {
+            display: flex;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            z-index: 1000;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .progress-fill {
+            height: 4px;
+            background: white;
+            transition: width 0.3s ease;
+        }
+
+        /* Navigation */
+        .nav-header {
+            position: fixed;
+            top: env(safe-area-inset-top);
+            left: 0;
+            right: 0;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .back-button {
+            background: rgba(0,0,0,0.3);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+
+        .step-indicator {
+            background: rgba(0,0,0,0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Screen Content */
+        .screen {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Stage Label */
+        .stage-label {
+            position: fixed;
+            bottom: calc(80px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            white-space: nowrap;
+        }
+
+        /* Navigation Buttons */
+        .nav-buttons {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+            display: flex;
+            gap: 12px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            z-index: 100;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .nav-btn.prev {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .nav-btn.next {
+            background: white;
+            color: #0b4f6c;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+        }
+
+        /* Bio Page Styles */
+        .bio-page {
+            min-height: 100%;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 80px 20px 160px;
+        }
+
+        .profile-pic {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #FFD93D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 16px;
+        }
+
+        .username {
+            font-size: 22px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .bio {
+            font-size: 14px;
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 24px;
+            padding: 0 20px;
+            line-height: 1.5;
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .social-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .link-button {
+            width: 100%;
+            max-width: 320px;
+            padding: 18px;
+            background: white;
+            border-radius: 30px;
+            margin: 8px 0;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .link-button.highlight {
+            background: #FFD93D;
+            font-weight: 600;
+        }
+
+        /* Facebook Styles */
+        .facebook-page {
+            min-height: 100%;
+            background: #f0f2f5;
+            padding-bottom: 160px;
+        }
+
+        .fb-header {
+            background: #1877f2;
+            padding: 60px 16px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .fb-logo {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .fb-header-icons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .fb-header-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .fb-group-header {
+            background: white;
+            padding: 16px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .fb-group-cover {
+            height: 100px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .fb-group-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .fb-group-icon {
+            width: 50px;
+            height: 50px;
+            background: #e4e6eb;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .fb-group-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #050505;
+        }
+
+        .fb-group-meta {
+            font-size: 14px;
+            color: #65676b;
+        }
+
+        .fb-feed {
+            padding: 12px;
+        }
+
+        .fb-post {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .fb-post-header {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            gap: 12px;
+        }
+
+        .fb-post-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #FFD93D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .fb-post-user-info {
+            flex: 1;
+        }
+
+        .fb-post-username {
+            font-size: 16px;
+            font-weight: 600;
+            color: #050505;
+        }
+
+        .fb-post-meta {
+            font-size: 13px;
+            color: #65676b;
+        }
+
+        .fb-post-content {
+            padding: 0 16px 16px;
+        }
+
+        .fb-post-text {
+            font-size: 16px;
+            color: #050505;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .fb-link-preview {
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .fb-link-image {
+            height: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+        }
+
+        .fb-link-info {
+            padding: 12px;
+            background: #f0f2f5;
+        }
+
+        .fb-link-domain {
+            font-size: 12px;
+            color: #65676b;
+            text-transform: uppercase;
+        }
+
+        .fb-link-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #050505;
+        }
+
+        .fb-post-actions {
+            display: flex;
+            border-top: 1px solid #ddd;
+        }
+
+        .fb-action {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px;
+            color: #65676b;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        /* YouTube Styles */
+        .youtube-page {
+            min-height: 100%;
+            background: #0f0f0f;
+            padding-bottom: 160px;
+        }
+
+        .yt-header {
+            background: #0f0f0f;
+            padding: 60px 16px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .yt-logo {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .yt-logo-icon {
+            background: #ff0000;
+            color: white;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .yt-logo-text {
+            font-size: 22px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .yt-header-icons {
+            display: flex;
+            gap: 20px;
+            color: white;
+            font-size: 22px;
+        }
+
+        .yt-video-player {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .yt-play-button {
+            width: 70px;
+            height: 70px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+        }
+
+        .yt-video-progress {
+            height: 4px;
+            background: #3d3d3d;
+        }
+
+        .yt-video-progress-bar {
+            width: 35%;
+            height: 100%;
+            background: #ff0000;
+        }
+
+        .yt-video-info {
+            padding: 16px;
+        }
+
+        .yt-video-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .yt-video-meta {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 16px;
+        }
+
+        .yt-channel-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .yt-channel-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #FFD93D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .yt-channel-info {
+            flex: 1;
+        }
+
+        .yt-channel-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: white;
+        }
+
+        .yt-channel-subs {
+            font-size: 13px;
+            color: #aaa;
+        }
+
+        .yt-subscribe-btn {
+            background: white;
+            color: #0f0f0f;
+            padding: 10px 20px;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .yt-comments-section {
+            padding: 0 16px;
+        }
+
+        .yt-comments-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #333;
+        }
+
+        .yt-comments-count {
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .yt-comment {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .yt-comment-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #FFD93D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #333;
+            flex-shrink: 0;
+        }
+
+        .yt-comment-content {
+            flex: 1;
+        }
+
+        .yt-comment-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .yt-comment-username {
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .yt-pinned-badge {
+            background: #272727;
+            color: #aaa;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .yt-comment-text {
+            font-size: 15px;
+            color: white;
+            line-height: 1.5;
+        }
+
+        .yt-comment-link {
+            color: #3ea6ff;
+        }
+
+        .yt-comment-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .yt-comment-action {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        /* Article Styles */
+        .article {
+            min-height: 100%;
+            padding: 80px 20px 160px;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .article.style2 {
+            background: linear-gradient(180deg, #e3f2fd 0%, #bbdefb 100%);
+        }
+
+        .article.style3 {
+            background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);
+        }
+
+        .article-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: white;
+            padding: 16px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+
+        .article-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #FFD93D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .author-info h3 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .author-link {
+            font-size: 14px;
+            color: #667eea;
+        }
+
+        .article-content-block {
+            background: white;
+            padding: 24px;
+            border-radius: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .article-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            line-height: 1.3;
+        }
+
+        .article-text {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #444;
+            margin-bottom: 16px;
+        }
+
+        .article-text:last-child {
+            margin-bottom: 0;
+        }
+
+        .related-searches {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+
+        .search-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        .search-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search-chip {
+            background: #f8f9fa;
+            padding: 12px 18px;
+            border-radius: 25px;
+            font-size: 14px;
+            border: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        /* SERP Styles */
+        .serp {
+            min-height: 100%;
+            padding: 80px 20px 160px;
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .search-bar {
+            background: white;
+            padding: 16px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .serp-result {
+            padding: 24px;
+            border-radius: 24px;
+            margin-bottom: 16px;
+            background: white;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+
+        .sponsored-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #0b4f6c 0%, #01baef 100%);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .result-url {
+            font-size: 13px;
+            color: #5f6368;
+            margin-bottom: 6px;
+        }
+
+        .result-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a0dab;
+            margin-bottom: 8px;
+        }
+
+        .result-description {
+            font-size: 15px;
+            color: #4d5156;
+            line-height: 1.5;
+        }
+
+        .visit-button {
+            background: linear-gradient(135deg, #0b4f6c 0%, #01baef 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 30px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 16px;
+            width: 100%;
+        }
+
+        /* Google SERP */
+        .google-serp {
+            min-height: 100%;
+            padding: 60px 16px 160px;
+            background: white;
+        }
+
+        .google-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .google-logo-img {
+            height: 32px;
+        }
+
+        .google-search-bar {
+            display: flex;
+            align-items: center;
+            border: 1px solid #dfe1e5;
+            border-radius: 28px;
+            padding: 14px 20px;
+            margin-bottom: 16px;
+        }
+
+        .google-search-bar input {
+            border: none;
+            outline: none;
+            flex: 1;
+            font-size: 16px;
+            margin-left: 12px;
+        }
+
+        .google-tabs {
+            display: flex;
+            gap: 20px;
+            border-bottom: 1px solid #ebebeb;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #5f6368;
+        }
+
+        .google-tabs .active-tab {
+            color: #1a73e8;
+            border-bottom: 3px solid #1a73e8;
+            padding-bottom: 9px;
+            margin-bottom: -12px;
+        }
+
+        .sponsored-header {
+            font-size: 16px;
+            color: #202124;
+            margin-bottom: 8px;
+        }
+
+        .sponsored-divider {
+            height: 3px;
+            background: linear-gradient(90deg, #4285f4 25%, #ea4335 25%, #ea4335 50%, #fbbc05 50%, #fbbc05 75%, #34a853 75%);
+            margin-bottom: 20px;
+            border-radius: 2px;
+        }
+
+        .google-ad {
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ebebeb;
+        }
+
+        .ad-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .ad-favicon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .ad-site-info {
+            flex: 1;
+        }
+
+        .ad-site-name {
+            font-size: 15px;
+            color: #202124;
+        }
+
+        .ad-url {
+            font-size: 13px;
+            color: #5f6368;
+        }
+
+        .ad-title {
+            font-size: 20px;
+            color: #1a0dab;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .ad-description {
+            font-size: 15px;
+            color: #4d5156;
+            line-height: 1.5;
+        }
+
+        .ad-sitelinks {
+            margin-top: 16px;
+        }
+
+        .ad-sitelink {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-top: 1px solid #ebebeb;
+            font-size: 16px;
+            color: #1a0dab;
+        }
+
+        /* Dark SERP */
+        .dark-serp {
+            min-height: 100%;
+            background: #1a1a1a;
+            padding-bottom: 160px;
+        }
+
+        .dark-serp-header {
+            padding: 60px 20px 20px;
+        }
+
+        .dark-serp-logo {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .dark-search-bar {
+            display: flex;
+            align-items: center;
+            background: #3a3a3a;
+            border-radius: 12px;
+            padding: 16px 20px;
+        }
+
+        .dark-search-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 16px;
+        }
+
+        .dark-results {
+            background: #2a2a2a;
+            padding: 24px 20px;
+            min-height: calc(100vh - 200px);
+        }
+
+        .dark-sponsored-label {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .dark-ad {
+            background: #1a1a1a;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .dark-ad-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .dark-ad-favicon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .dark-ad-site-info {
+            flex: 1;
+        }
+
+        .dark-ad-site-name {
+            font-size: 16px;
+            color: white;
+            font-weight: 500;
+        }
+
+        .dark-ad-url {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .dark-ad-title {
+            font-size: 22px;
+            color: #6cacff;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .dark-ad-description {
+            font-size: 15px;
+            color: #ccc;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .dark-ad-description strong {
+            color: white;
+        }
+
+        .dark-sitelinks {
+            border-top: 1px solid #333;
+        }
+
+        .dark-sitelink {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid #333;
+            font-size: 16px;
+            color: white;
+        }
+
+        .dark-visit-button {
+            background: #1a73e8;
+            color: white;
+            padding: 18px;
+            border-radius: 30px;
+            border: none;
+            font-size: 17px;
+            font-weight: 500;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        /* Dollar Animation */
+        .dollar-popup {
+            position: fixed;
+            font-size: 32px;
+            font-weight: 700;
+            color: #10b981;
+            pointer-events: none;
+            animation: dollarFloat 1.5s ease-out forwards;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            z-index: 10000;
+        }
+
+        @keyframes dollarFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(0.5);
+            }
+            50% {
+                opacity: 1;
+                transform: translateY(-40px) scale(1.3);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80px) scale(1);
+            }
+        }
+
+        /* Hide nav on flow selector */
+        .flow-selector ~ .nav-buttons,
+        .flow-selector ~ .progress-bar,
+        .flow-selector ~ .nav-header {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Flow Selection Screen -->
+        <div class="flow-selector" id="flowSelector">
+            <div class="logo">AWIN</div>
+            <div class="title">Content Monetization Flows</div>
+            
+            <button class="flow-button" onclick="startFlow(1)">
+                <div class="flow-button-title">Flow 1: In-Bio Link</div>
+                <div class="flow-button-desc">Bio page → Article → Search Results</div>
+            </button>
+            
+            <button class="flow-button" onclick="startFlow(2)">
+                <div class="flow-button-title">Flow 2: Facebook Group</div>
+                <div class="flow-button-desc">Group post → Article → Google Results</div>
+            </button>
+            
+            <button class="flow-button" onclick="startFlow(3)">
+                <div class="flow-button-title">Flow 3: YouTube Comment</div>
+                <div class="flow-button-desc">Pinned comment → Article → Dark SERP</div>
+            </button>
+        </div>
+
+        <!-- Screen Container -->
+        <div class="screen-container" id="screenContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <div class="nav-header">
+                <button class="back-button" onclick="goHome()">← Flows</button>
+                <div class="step-indicator" id="stepIndicator">1 of 3</div>
+            </div>
+            
+            <div class="screen" id="screenContent"></div>
+            
+            <div class="stage-label" id="stageLabel">LOADING...</div>
+            
+            <div class="nav-buttons">
+                <button class="nav-btn prev" id="prevBtn" onclick="prevScreen()">Previous</button>
+                <button class="nav-btn next" id="nextBtn" onclick="nextScreen()">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFlow = 0;
+        let currentScreen = 0;
+        
+        const flows = {
+            1: {
+                name: "In-Bio Link",
+                screens: [
+                    { label: "IN-BIO LINK", content: "bio" },
+                    { label: "ARTICLE WITH RELATED SEARCHES", content: "article1" },
+                    { label: "BRANDED SEARCH RESULTS", content: "serp1" }
+                ]
+            },
+            2: {
+                name: "Facebook Group",
+                screens: [
+                    { label: "FACEBOOK GROUP POST", content: "facebook" },
+                    { label: "ARTICLE WITH RELATED SEARCHES", content: "article2" },
+                    { label: "GOOGLE SEARCH RESULTS", content: "google" }
+                ]
+            },
+            3: {
+                name: "YouTube Comment",
+                screens: [
+                    { label: "YOUTUBE PINNED COMMENT", content: "youtube" },
+                    { label: "ARTICLE WITH RELATED SEARCHES", content: "article3" },
+                    { label: "BRANDED SEARCH RESULTS", content: "darkserp" }
+                ]
+            }
+        };
+
+        const screenTemplates = {
+            bio: `
+                <div class="bio-page">
+                    <div class="profile-pic">KD</div>
+                    <div class="username">Katy_Delma</div>
+                    <div class="bio">💼💰 | Exploring the intersection of tech and finance | Sharing insights, guides, and tools ✨</div>
+                    <div class="social-icons">
+                        <div class="social-icon">🎵</div>
+                        <div class="social-icon">▶️</div>
+                        <div class="social-icon">💻</div>
+                        <div class="social-icon">📷</div>
+                    </div>
+                    <div class="link-button">Instagram</div>
+                    <div class="link-button">TikTok</div>
+                    <div class="link-button">YouTube</div>
+                    <div class="link-button highlight">How I Leveraged High Yield Savings Account to Buy My First Home</div>
+                </div>
+            `,
+            facebook: `
+                <div class="facebook-page">
+                    <div class="fb-header">
+                        <div class="fb-logo">f</div>
+                        <div class="fb-header-icons">
+                            <div class="fb-header-icon">➕</div>
+                            <div class="fb-header-icon">🔍</div>
+                            <div class="fb-header-icon">💬</div>
+                        </div>
+                    </div>
+                    <div class="fb-group-header">
+                        <div class="fb-group-cover"></div>
+                        <div class="fb-group-info">
+                            <div class="fb-group-icon">💰</div>
+                            <div>
+                                <div class="fb-group-name">Personal Finance Tips & Tricks</div>
+                                <div class="fb-group-meta">Private group · 45.2K members</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fb-feed">
+                        <div class="fb-post">
+                            <div class="fb-post-header">
+                                <div class="fb-post-avatar">KD</div>
+                                <div class="fb-post-user-info">
+                                    <div class="fb-post-username">Katy Delma</div>
+                                    <div class="fb-post-meta">2h · 🌐</div>
+                                </div>
+                            </div>
+                            <div class="fb-post-content">
+                                <div class="fb-post-text">I finally bought my first home last month and I owe a lot of it to switching to high-yield savings accounts 3 years ago. Wrote about my whole journey here 👇</div>
+                                <div class="fb-link-preview">
+                                    <div class="fb-link-image">🏠</div>
+                                    <div class="fb-link-info">
+                                        <div class="fb-link-domain">katydelma.com</div>
+                                        <div class="fb-link-title">How I Leveraged High Yield Savings Account to Buy My First Home</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="fb-post-actions">
+                                <div class="fb-action">👍 Like</div>
+                                <div class="fb-action">💬 Comment</div>
+                                <div class="fb-action">↗️ Share</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            youtube: `
+                <div class="youtube-page">
+                    <div class="yt-header">
+                        <div class="yt-logo">
+                            <div class="yt-logo-icon">▶</div>
+                            <div class="yt-logo-text">YouTube</div>
+                        </div>
+                        <div class="yt-header-icons">
+                            <span>📺</span>
+                            <span>🔔</span>
+                            <span>🔍</span>
+                        </div>
+                    </div>
+                    <div class="yt-video-player">
+                        <div class="yt-play-button">▶</div>
+                    </div>
+                    <div class="yt-video-progress">
+                        <div class="yt-video-progress-bar"></div>
+                    </div>
+                    <div class="yt-video-info">
+                        <div class="yt-video-title">How I Saved $50K for My First Home (High Yield Savings Strategy)</div>
+                        <div class="yt-video-meta">125K views · 2 weeks ago</div>
+                        <div class="yt-channel-row">
+                            <div class="yt-channel-avatar">KD</div>
+                            <div class="yt-channel-info">
+                                <div class="yt-channel-name">Katy Delma</div>
+                                <div class="yt-channel-subs">89.4K subscribers</div>
+                            </div>
+                            <div class="yt-subscribe-btn">Subscribe</div>
+                        </div>
+                    </div>
+                    <div class="yt-comments-section">
+                        <div class="yt-comments-header">
+                            <div class="yt-comments-count">Comments 342</div>
+                        </div>
+                        <div class="yt-comment">
+                            <div class="yt-comment-avatar">KD</div>
+                            <div class="yt-comment-content">
+                                <div class="yt-comment-header">
+                                    <div class="yt-comment-username">Katy Delma</div>
+                                    <div class="yt-pinned-badge">📌 Pinned</div>
+                                </div>
+                                <div class="yt-comment-text">Full breakdown of my HYSA strategy here 👉 <span class="yt-comment-link">katydelma.com/hysa-guide</span></div>
+                                <div class="yt-comment-actions">
+                                    <div class="yt-comment-action">👍 1.2K</div>
+                                    <div class="yt-comment-action">👎</div>
+                                    <div class="yt-comment-action">Reply</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="yt-comment">
+                            <div class="yt-comment-avatar" style="background: #4fc3f7;">SM</div>
+                            <div class="yt-comment-content">
+                                <div class="yt-comment-header">
+                                    <div class="yt-comment-username">Sarah Mitchell</div>
+                                </div>
+                                <div class="yt-comment-text">This is exactly what I needed! Just opened my first HYSA 🙌</div>
+                                <div class="yt-comment-actions">
+                                    <div class="yt-comment-action">👍 89</div>
+                                    <div class="yt-comment-action">Reply</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            article1: `
+                <div class="article">
+                    <div class="article-header">
+                        <div class="article-avatar">KD</div>
+                        <div class="author-info">
+                            <h3>Katy Delma</h3>
+                            <div class="author-link">@Katy_Delma</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <h1 class="article-title">How I Leveraged High Yield Savings Account to Buy My First Home</h1>
+                        <div class="article-text">Buying a home always felt like one of those milestones reserved for people who were older, wealthier, or just… more put-together than me. I was good at saving, but I wasn't great at growing my savings. Everything changed when I discovered High-Yield Savings Accounts (HYSAs).</div>
+                    </div>
+                    <div class="related-searches">
+                        <div class="search-title">Related Searches</div>
+                        <div class="search-chips">
+                            <div class="search-chip">Open a High-Yield Savings Account Today</div>
+                            <div class="search-chip">Best Savings Accounts</div>
+                            <div class="search-chip">High Interest Savings</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <div class="article-text">It started in 2021 when inflation was running wild. I checked the interest I earned that year and realized I had made less money than I would've found in a winter coat pocket.</div>
+                        <div class="article-text">The first HYSA I opened offered 3.75% APY. That was hundreds of times better than what my old bank was giving me.</div>
+                    </div>
+                </div>
+            `,
+            article2: `
+                <div class="article style2">
+                    <div class="article-header">
+                        <div class="article-avatar">KD</div>
+                        <div class="author-info">
+                            <h3>Katy Delma</h3>
+                            <div class="author-link">@Katy_Delma</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <h1 class="article-title">How I Leveraged High Yield Savings Account to Buy My First Home</h1>
+                        <div class="article-text">Buying a home always felt like one of those milestones reserved for people who were older, wealthier, or just… more put-together than me. Everything changed when I discovered High-Yield Savings Accounts.</div>
+                    </div>
+                    <div class="related-searches">
+                        <div class="search-title">Related Searches</div>
+                        <div class="search-chips">
+                            <div class="search-chip">Best Savings Accounts</div>
+                            <div class="search-chip">High Interest Savings</div>
+                            <div class="search-chip">HYSA Rates 2025</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <div class="article-text">That's when I decided to take saving seriously. I opened my first HYSA and it offered 3.75% APY. That was hundreds of times better than my old bank.</div>
+                    </div>
+                </div>
+            `,
+            article3: `
+                <div class="article style3">
+                    <div class="article-header">
+                        <div class="article-avatar">KD</div>
+                        <div class="author-info">
+                            <h3>Katy Delma</h3>
+                            <div class="author-link">@Katy_Delma</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <h1 class="article-title">How I Leveraged High Yield Savings Account to Buy My First Home</h1>
+                        <div class="article-text">Buying a home always felt like one of those milestones reserved for people who were older, wealthier, or just… more put-together than me. Everything changed when I discovered HYSAs.</div>
+                    </div>
+                    <div class="related-searches">
+                        <div class="search-title">Related Searches</div>
+                        <div class="search-chips">
+                            <div class="search-chip">High Interest Savings</div>
+                            <div class="search-chip">Best Savings Accounts</div>
+                            <div class="search-chip">FDIC Insured Savings</div>
+                        </div>
+                    </div>
+                    <div class="article-content-block">
+                        <div class="article-text">I took advantage of two HYSA sign-up bonuses along the way—one for a $10k deposit and another for $25k. Together that was around $600 free dollars.</div>
+                    </div>
+                </div>
+            `,
+            serp1: `
+                <div class="serp">
+                    <div class="search-bar">🔍 Open a High Yield Savings Account Today</div>
+                    <div class="serp-result">
+                        <div class="sponsored-badge">Sponsored</div>
+                        <div class="result-url">sofi.com</div>
+                        <div class="result-title">SoFi High Yield Savings - Earn 4.00% APY</div>
+                        <div class="result-description">No account fees. No minimum balance. FDIC insured up to $2M.</div>
+                        <button class="visit-button" onclick="showMonetization(this, '$2.25')">Visit Website</button>
+                    </div>
+                    <div class="serp-result">
+                        <div class="sponsored-badge">Sponsored</div>
+                        <div class="result-url">marcus.com</div>
+                        <div class="result-title">Marcus by Goldman Sachs® HYSA</div>
+                        <div class="result-description">Competitive APY with no fees to open or maintain.</div>
+                        <button class="visit-button" onclick="showMonetization(this, '$2.05')">Visit Website</button>
+                    </div>
+                </div>
+            `,
+            google: `
+                <div class="google-serp">
+                    <div class="google-header">
+                        <span style="font-size: 24px; color: #5f6368;">☰</span>
+                        <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" class="google-logo-img">
+                        <div style="background: #1a73e8; color: white; padding: 10px 18px; border-radius: 24px; font-size: 14px;">Sign in</div>
+                    </div>
+                    <div class="google-search-bar">
+                        <span>🔍</span>
+                        <input type="text" value="Best Savings Accounts" readonly>
+                    </div>
+                    <div class="google-tabs">
+                        <span class="active-tab">All</span>
+                        <span>Shopping</span>
+                        <span>Images</span>
+                        <span>Videos</span>
+                    </div>
+                    <div class="sponsored-header">Sponsored result</div>
+                    <div class="sponsored-divider"></div>
+                    <div class="google-ad">
+                        <div class="ad-header">
+                            <div class="ad-favicon" style="background: #00d4aa; color: white;">A</div>
+                            <div class="ad-site-info">
+                                <div class="ad-site-name">Ally Bank</div>
+                                <div class="ad-url">https://ally.com › savings</div>
+                            </div>
+                        </div>
+                        <div class="ad-title">Ally Bank - Online Savings Account</div>
+                        <div class="ad-description">Earn competitive APY with no monthly maintenance fees. FDIC insured.</div>
+                        <div class="ad-sitelinks">
+                            <div class="ad-sitelink" onclick="showMonetization(this, '$2.25')">
+                                <span>Open Savings Account</span>
+                                <span>›</span>
+                            </div>
+                            <div class="ad-sitelink" onclick="showMonetization(this, '$1.85')">
+                                <span>View Current Rates</span>
+                                <span>›</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="google-ad">
+                        <div class="ad-header">
+                            <div class="ad-favicon" style="background: #d03027; color: white;">C</div>
+                            <div class="ad-site-info">
+                                <div class="ad-site-name">Capital One</div>
+                                <div class="ad-url">https://capitalone.com › savings</div>
+                            </div>
+                        </div>
+                        <div class="ad-title">Capital One 360 Performance Savings</div>
+                        <div class="ad-description">No fees, no minimums. Start earning more on your savings today.</div>
+                        <div class="ad-sitelinks">
+                            <div class="ad-sitelink" onclick="showMonetization(this, '$1.95')">
+                                <span>Open Account Now</span>
+                                <span>›</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            darkserp: `
+                <div class="dark-serp">
+                    <div class="dark-serp-header">
+                        <div class="dark-serp-logo">Search</div>
+                        <div class="dark-search-bar">
+                            <input type="text" value="High Interest Savings" readonly>
+                            <span style="color: #888;">🔍</span>
+                        </div>
+                    </div>
+                    <div class="dark-results">
+                        <div class="dark-sponsored-label">Sponsored</div>
+                        <div class="dark-ad">
+                            <div class="dark-ad-header">
+                                <div class="dark-ad-favicon" style="background: #5ce1e6; color: #333;">S</div>
+                                <div class="dark-ad-site-info">
+                                    <div class="dark-ad-site-name">SoFi</div>
+                                    <div class="dark-ad-url">https://sofi.com/savings...</div>
+                                </div>
+                            </div>
+                            <div class="dark-ad-title">Earn 4.00% APY - No Account Fees</div>
+                            <div class="dark-ad-description">Open a <strong>High Yield Savings</strong> account. <strong>FDIC insured</strong> up to $2M.</div>
+                            <div class="dark-sitelinks">
+                                <div class="dark-sitelink" onclick="showMonetization(this, '$2.25')">
+                                    <span>Open Account</span>
+                                    <span>›</span>
+                                </div>
+                                <div class="dark-sitelink" onclick="showMonetization(this, '$1.90')">
+                                    <span>View APY Rates</span>
+                                    <span>›</span>
+                                </div>
+                            </div>
+                            <button class="dark-visit-button" onclick="showMonetization(this, '$2.50')">Visit Website →</button>
+                        </div>
+                        <div class="dark-sponsored-label">Sponsored</div>
+                        <div class="dark-ad">
+                            <div class="dark-ad-header">
+                                <div class="dark-ad-favicon" style="background: #004977; color: white;">M</div>
+                                <div class="dark-ad-site-info">
+                                    <div class="dark-ad-site-name">Marcus by Goldman Sachs</div>
+                                    <div class="dark-ad-url">https://marcus.com/savings...</div>
+                                </div>
+                            </div>
+                            <div class="dark-ad-title">High Yield Savings - Competitive APY</div>
+                            <div class="dark-ad-description">No fees to open or maintain. <strong>Backed by Goldman Sachs</strong>.</div>
+                            <div class="dark-sitelinks">
+                                <div class="dark-sitelink" onclick="showMonetization(this, '$1.85')">
+                                    <span>Get Started</span>
+                                    <span>›</span>
+                                </div>
+                            </div>
+                            <button class="dark-visit-button" onclick="showMonetization(this, '$2.15')">Visit Website →</button>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        function startFlow(flowNum) {
+            currentFlow = flowNum;
+            currentScreen = 0;
+            document.getElementById('flowSelector').classList.add('hidden');
+            document.getElementById('screenContainer').classList.add('active');
+            renderScreen();
+        }
+
+        function goHome() {
+            document.getElementById('flowSelector').classList.remove('hidden');
+            document.getElementById('screenContainer').classList.remove('active');
+            currentFlow = 0;
+            currentScreen = 0;
+        }
+
+        function renderScreen() {
+            const flow = flows[currentFlow];
+            const screen = flow.screens[currentScreen];
+            const totalScreens = flow.screens.length;
+            
+            // Update content
+            document.getElementById('screenContent').innerHTML = screenTemplates[screen.content];
+            
+            // Update stage label
+            document.getElementById('stageLabel').textContent = screen.label;
+            
+            // Update step indicator
+            document.getElementById('stepIndicator').textContent = `${currentScreen + 1} of ${totalScreens}`;
+            
+            // Update progress bar
+            const progress = ((currentScreen + 1) / totalScreens) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentScreen === 0;
+            document.getElementById('nextBtn').textContent = currentScreen === totalScreens - 1 ? 'Finish' : 'Next';
+            
+            // Scroll to top
+            document.getElementById('screenContent').scrollTop = 0;
+        }
+
+        function nextScreen() {
+            const flow = flows[currentFlow];
+            if (currentScreen < flow.screens.length - 1) {
+                currentScreen++;
+                renderScreen();
+            } else {
+                goHome();
+            }
+        }
+
+        function prevScreen() {
+            if (currentScreen > 0) {
+                currentScreen--;
+                renderScreen();
+            }
+        }
+
+        function showMonetization(button, amount) {
+            const rect = button.getBoundingClientRect();
+            const popup = document.createElement('div');
+            popup.className = 'dollar-popup';
+            popup.textContent = amount;
+            popup.style.left = (rect.left + rect.width / 2 - 30) + 'px';
+            popup.style.top = (rect.top - 20) + 'px';
+            document.body.appendChild(popup);
+            setTimeout(() => popup.remove(), 1500);
+        }
+
+        // Swipe gesture support
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, false);
+
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            if (!currentFlow) return;
+            const diff = touchStartX - touchEndX;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) {
+                    nextScreen();
+                } else {
+                    prevScreen();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
